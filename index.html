@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OM // ThreatScope — Cybersecurity SOC Simulator & CTF Gauntlet</title>
+<meta name="description" content="Interactive cybersecurity command center and CTF gauntlet by om sone: phishing analysis, password lab, incident response, terminal forensics, JWT, subnetting and code audit challenges.">
+<style>
+:root{--bg:#070d18;--surface:#0d1626;--surface2:#111e33;--text:#e6eef8;--muted:#93a7bf;--border:#1e3350;--accent:#22c55e;--blue:#38bdf8;--red:#ef4444;--amber:#f59e0b}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(1000px 500px at 70% -10%,rgba(34,197,94,.14),transparent),var(--bg);color:var(--text)}
+.wrap{max-width:1060px;margin:0 auto;padding:28px 18px 60px}
+.kicker{letter-spacing:.18em;font-size:11px;color:var(--muted);text-transform:uppercase}
+h1{margin:6px 0;font-size:clamp(30px,5vw,48px);letter-spacing:.06em}h1 span{color:var(--accent)}
+.sub{color:var(--muted);line-height:1.6;max-width:720px}
+.live{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent);margin-right:7px;animation:pulse 1.4s infinite}
+@keyframes pulse{50%{opacity:.3}}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:22px 0}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px}
+.stat b{display:block;font-size:24px}.stat span{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.grid{display:grid;grid-template-columns:1.55fr 1fr;gap:12px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px;min-width:0}
+canvas{width:100%;height:250px;display:block;border-radius:12px;background:radial-gradient(circle at 55% 50%,rgba(34,197,94,.13),transparent 55%),var(--surface2)}
+.feed{height:250px;overflow:hidden;font-family:ui-monospace,monospace;font-size:11.5px;line-height:1.6}
+.feed div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:1px dashed var(--border);padding:3px 0}
+.crit{color:var(--red)}.warn{color:var(--amber)}.ok{color:var(--accent)}.info{color:var(--blue)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+button{cursor:pointer;border:1px solid var(--border);background:var(--surface2);color:var(--text);border-radius:999px;padding:9px 15px;font:inherit;font-size:13.5px}
+button:hover{border-color:var(--accent)}button.primary,button.active{background:var(--accent);color:#04150a;font-weight:700;border-color:transparent}
+input,textarea{width:100%;padding:11px 13px;border-radius:11px;border:1px solid var(--border);background:var(--bg);color:var(--text);font:inherit;font-size:14px}
+.tabs{display:flex;gap:7px;flex-wrap:wrap;margin:26px 0 12px}
+.panel{display:none}.panel.on{display:block}
+.meter{height:10px;border-radius:99px;background:var(--surface2);overflow:hidden;margin:12px 0}
+.meter i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--amber),var(--red));transition:width .5s}
+.out{font-size:14px;line-height:1.65;margin-top:12px;word-break:break-word}
+.mono{font-family:ui-monospace,monospace;font-size:12.5px}
+.choice{display:block;width:100%;text-align:left;border-radius:12px;margin:8px 0;padding:12px 14px;line-height:1.5}
+.term{background:#050a12;color:#a7f3d0;border-radius:12px;padding:14px;font-family:ui-monospace,monospace;font-size:13px;line-height:1.65;height:270px;overflow-y:auto;white-space:pre-wrap;word-break:break-word;margin-top:12px}
+.term .cmd{color:#7dd3fc}.term .flag{color:#fbbf24;font-weight:700}
+.logs{background:var(--surface2);border-radius:12px;padding:12px;overflow-x:auto;margin-top:12px}
+.logs div{white-space:nowrap}
+pre{background:#050a12;color:#e2e8f0;border-radius:12px;padding:14px;overflow-x:auto;font-size:12.5px;line-height:1.65}
+code{background:var(--surface2);padding:1px 6px;border-radius:5px;font-family:ui-monospace,monospace;font-size:12.5px}
+.flags{display:flex;gap:7px;flex-wrap:wrap;margin-top:14px}
+.flagchip{border:1px dashed var(--border);border-radius:999px;padding:6px 12px;font-size:12px;font-family:ui-monospace,monospace;color:var(--muted)}
+.flagchip.got{border-style:solid;border-color:var(--accent);color:var(--accent)}
+footer{margin-top:40px;color:var(--muted);font-size:13px;line-height:1.7}
+footer a{color:var(--blue)}
+@media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}.feed{height:170px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="kicker"><span class="live"></span>Live simulation · Built by om sone · MIT ADT Pune</div>
+<h1>OM // <span>THREATSCOPE</span></h1>
+<p class="sub">A personal SOC command center and CTF gauntlet. Analyze phishing URLs, test password strength, respond to incidents, then capture five flags across terminal forensics, log hunting, JWT security, subnetting, and code audit. Everything runs locally in your browser.</p>
+
+<div class="stats">
+<div class="stat"><b id="blocked">0</b><span>Events blocked</span></div>
+<div class="stat"><b id="level">LOW</b><span>Threat level</span></div>
+<div class="stat"><b id="score">0</b><span>CTF score / 1000</span></div>
+<div class="stat"><b id="flagsCount">0 / 5</b><span>Flags captured</span></div>
+</div>
+
+<div class="grid">
+<div class="card"><h3>Global attack surface</h3><canvas id="cv" width="700" height="330"></canvas>
+<div class="row"><button class="primary" id="surge">Trigger attack surge</button><button id="pause">Pause feed</button></div></div>
+<div class="card"><h3>Security feed</h3><div class="feed" id="feed"></div></div>
+</div>
+
+<div class="tabs">
+<button class="tab active" data-p="phish">PhishCheck</button>
+<button class="tab" data-p="pass">Password Lab</button>
+<button class="tab" data-p="game">Incident Game</button>
+<button class="tab" data-p="term">CTF 1 · Terminal</button>
+<button class="tab" data-p="logs">CTF 2 · Log Hunt</button>
+<button class="tab" data-p="jwt">CTF 3 · JWT</button>
+<button class="tab" data-p="net">CTF 4 · Subnet</button>
+<button class="tab" data-p="code">CTF 5 · Code Audit</button>
+</div>
+
+<section class="card panel on" id="p-phish"><h3>PhishCheck — paste any suspicious URL</h3>
+<input id="url" value="http://secure-paypa1-login.verify-account.xyz/signin?urgent=1">
+<div class="row"><button class="primary" id="analyze">Analyze URL</button>
+<button class="preset" data-u="https://www.mitadt.edu.in">Try a legit one</button>
+<button class="preset" data-u="http://192.168.4.21/bank/login">Try an IP one</button></div>
+<div class="meter"><i id="riskBar"></i></div><div class="out" id="phishOut"></div></section>
+
+<section class="card panel" id="p-pass"><h3>Password Lab — how fast would it crack?</h3>
+<input id="pass" value="correct horse battery staple" placeholder="Type a test password (not a real one)">
+<div class="meter"><i id="passBar"></i></div><div class="out" id="passOut"></div></section>
+
+<section class="card panel" id="p-game"><h3>Incident Response — you are the analyst on call</h3>
+<div class="out" id="scenario"></div><div id="choices"></div><div class="out" id="gameOut"></div>
+<div class="row"><button id="next">Next incident</button></div></section>
+
+<section class="card panel" id="p-term"><h3>CTF 1 — The Ghost Server (200 pts)</h3>
+<p class="sub">A flag is hidden on this box. Type <code>help</code>. Hidden files stay hidden until you look properly.</p>
+<div class="term" id="term"></div>
+<div class="row"><input id="cmd" placeholder="om@threatscope:~$ type a command, hit Enter" autocomplete="off" style="flex:1;width:auto">
+<button class="primary" id="run">Run</button><button class="hint" data-h="term">Hint −25</button></div>
+<div class="out" id="termOut"></div></section>
+
+<section class="card panel" id="p-logs"><h3>CTF 2 — Log Hunt (200 pts)</h3>
+<p class="sub">One IP is the attacker who eventually got in. The rest is noise. Enter the IP.</p>
+<div class="logs mono">
+<div>02:11:04 10.0.0.14&nbsp;&nbsp; user=priya&nbsp;&nbsp; LOGIN_OK</div>
+<div>02:12:31 10.0.0.22&nbsp;&nbsp; user=rahul&nbsp;&nbsp; LOGIN_FAIL (bad password)</div>
+<div>02:13:02 185.220.4.9 user=admin&nbsp; LOGIN_FAIL</div>
+<div>02:13:05 185.220.4.9 user=root&nbsp;&nbsp; LOGIN_FAIL</div>
+<div>02:13:08 185.220.4.9 user=admin&nbsp; LOGIN_FAIL</div>
+<div>02:13:11 185.220.4.9 user=ubuntu LOGIN_FAIL</div>
+<div>02:14:44 185.220.4.9 user=admin&nbsp; LOGIN_OK</div>
+<div>02:15:01 185.220.4.9 user=admin&nbsp; PRIV_ESC sudo -i</div>
+<div>02:15:40 10.0.0.31&nbsp;&nbsp; user=om&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; LOGIN_OK (MFA)</div>
+<div>02:16:12 185.220.4.9 user=admin&nbsp; DATA_EXFIL 2.4GB outbound</div>
+<div>02:17:03 10.0.0.22&nbsp;&nbsp; user=rahul&nbsp;&nbsp; LOGIN_OK (MFA)</div>
+</div>
+<div class="row"><input id="ip" placeholder="Attacker IP" style="flex:1;width:auto">
+<button class="primary" id="ipBtn">Accuse this IP</button><button class="hint" data-h="logs">Hint −25</button></div>
+<div class="out" id="logsOut"></div></section>
+
+<section class="card panel" id="p-jwt"><h3>CTF 3 — The Forged Admin (200 pts)</h3>
+<p class="sub">This token was accepted and granted admin. Decode it, find the flaw, pick the real fix.</p>
+<textarea id="jwt" rows="3">eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJ1c2VyIjoib20iLCJyb2xlIjoiYWRtaW4iLCJleHAiOjk5OTk5OTk5OTl9.</textarea>
+<div class="row"><button class="primary" id="decodeJwt">Decode token</button><button class="hint" data-h="jwt">Hint −25</button></div>
+<div class="out mono" id="jwtOut"></div><div id="jwtChoices"></div><div class="out" id="jwtVerdict"></div></section>
+
+<section class="card panel" id="p-net"><h3>CTF 4 — Subnet Strike (200 pts)</h3>
+<p class="sub">A fresh problem every regeneration — no memorizing the answer.</p>
+<div class="out" id="netQ" style="font-size:17px"></div>
+<div class="row"><input id="netAns" placeholder="Network address, e.g. 192.168.10.64" style="flex:1;width:auto">
+<button class="primary" id="netBtn">Submit</button><button id="netNew">New problem</button><button class="hint" data-h="net">Hint −25</button></div>
+<div class="out" id="netOut"></div></section>
+
+<section class="card panel" id="p-code"><h3>CTF 5 — Code Audit Boss (200 pts)</h3>
+<p class="sub">This login endpoint shipped to production. One flaw, one correct fix.</p>
+<pre>def login(username, password):
+    query = "SELECT * FROM users WHERE name='" + username + \
+            "' AND pass='" + password + "'"
+    user = db.execute(query).fetchone()
+    if user:
+        return grant_session(user)</pre>
+<div id="codeChoices"></div><div class="out" id="codeOut"></div>
+<div class="row"><button class="hint" data-h="code">Hint −25</button></div></section>
+
+<div class="flags" id="flagChips"></div>
+<div class="out" id="final"></div>
+
+<footer>Built by <a href="https://github.com/soneom14">om sone</a> · Cybersecurity enthusiast · Python developer · MIT ADT University, Pune<br>
+Vanilla HTML/CSS/JS. No data leaves your browser.</footer>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+let blocked=0,score=0,paused=false,surge=0,flags={},hintUsed={};
+const flagNames={term:'FLAG{terminal_ghost}',logs:'FLAG{log_hunter}',jwt:'FLAG{alg_none_nope}',net:'FLAG{subnet_sniper}',code:'FLAG{parameterized}'};
+Object.keys(flagNames).forEach(k=>{const c=document.createElement('span');c.className='flagchip';c.id='chip-'+k;c.textContent='? ? ?';$('flagChips').appendChild(c);});
+function rank(){return score>=900?'SOC Legend':score>=700?'Threat Hunter':score>=500?'Analyst':score>=300?'Junior Analyst':score>=100?'Curious Beginner':'Script Kiddie';}
+function render(){$('score').textContent=score;const n=Object.keys(flags).length;$('flagsCount').textContent=n+' / 5';
+ if(n===5)$('final').innerHTML='<span class="ok"><b>ALL 5 FLAGS CAPTURED.</b></span> Score <b>'+score+'/1000</b> · Rank: <b>'+rank()+'</b>';}
+function award(key,el,msg){if(flags[key]){el.innerHTML='<span class="warn">Already captured that flag.</span>';return;}
+ flags[key]=true;score+=200;const chip=$('chip-'+key);chip.classList.add('got');chip.textContent=flagNames[key];
+ el.innerHTML='<span class="ok"><b>+200 · '+flagNames[key]+'</b></span><br>'+msg;render();}
+function penalize(el,msg){score=Math.max(0,score-10);el.innerHTML='<span class="crit"><b>−10.</b></span> '+msg;render();}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');
+ document.querySelectorAll('.panel').forEach(x=>x.classList.remove('on'));$('p-'+b.dataset.p).classList.add('on');});
+const hints={term:'Try <code>ls -a</code>, then <code>cd</code> somewhere interesting, <code>cat</code> what you find, and <code>decode</code> it.',
+ logs:'Ignore internal 10.0.0.x. Look for password-spraying: many usernames, one source, then a success.',
+ jwt:'Decode it and read the header. What algorithm is it claiming?',
+ net:'Block size = 256 − last-octet mask. /26 → blocks of 64: .0, .64, .128, .192.',
+ code:'The fix separates code from data — look for "parameterized".'};
+document.querySelectorAll('.hint').forEach(b=>b.onclick=()=>{const k=b.dataset.h;if(hintUsed[k])return;hintUsed[k]=true;
+ score=Math.max(0,score-25);
+ $({term:'termOut',logs:'logsOut',jwt:'jwtVerdict',net:'netOut',code:'codeOut'}[k]).innerHTML='<span class="warn"><b>Hint (−25):</b></span> '+hints[k];render();});
+
+/* attack simulation */
+const cv=$('cv'),ctx=cv.getContext('2d'),nodes=[],arcs=[];
+for(let i=0;i<46;i++)nodes.push({x:Math.random(),y:Math.random(),r:1+Math.random()*2.2});
+const cities=['Pune','Mumbai','Delhi','Frankfurt','Singapore','Virginia','London','Tokyo','Sydney','Toronto'];
+const kinds=[['Port scan','warn'],['Phishing blocked','crit'],['Malware signature','crit'],['Brute-force attempt','warn'],['Anomalous login','warn'],['DDoS packet flood','crit'],['Patch verified','ok'],['Firewall rule hit','info'],['Threat intel sync','info']];
+function feed(){if(paused)return;const k=kinds[Math.floor(Math.random()*kinds.length)];
+ const el=document.createElement('div');
+ el.innerHTML='<span class="'+k[1]+'">['+k[1].toUpperCase()+']</span> '+k[0]+' · '+cities[Math.floor(Math.random()*cities.length)]+' → Pune SOC';
+ const f=$('feed');f.prepend(el);while(f.children.length>14)f.lastChild.remove();
+ if(k[1]!=='ok'&&k[1]!=='info'){blocked+=1+Math.floor(Math.random()*40);$('blocked').textContent=blocked.toLocaleString();}
+ arcs.push({a:nodes[Math.floor(Math.random()*nodes.length)],t:0,c:k[1]==='crit'?'239,68,68':k[1]==='warn'?'245,158,11':'56,189,248'});
+ const lvl=surge>0?'CRITICAL':blocked%5===0?'ELEVATED':'LOW';
+ $('level').textContent=lvl;$('level').style.color=lvl==='CRITICAL'?'#ef4444':lvl==='ELEVATED'?'#f59e0b':'#22c55e';}
+setInterval(feed,900);feed();feed();feed();
+(function draw(){const W=cv.width,H=cv.height;ctx.clearRect(0,0,W,H);
+ ctx.strokeStyle='rgba(56,189,248,.13)';
+ for(let gx=0;gx<W;gx+=44){ctx.beginPath();ctx.moveTo(gx,0);ctx.lineTo(gx,H);ctx.stroke();}
+ for(let gy=0;gy<H;gy+=44){ctx.beginPath();ctx.moveTo(0,gy);ctx.lineTo(W,gy);ctx.stroke();}
+ nodes.forEach(n=>{ctx.fillStyle='rgba(148,197,255,.8)';ctx.beginPath();ctx.arc(n.x*W,n.y*H,n.r,0,7);ctx.fill();});
+ const cx=W*.58,cy=H*.52;
+ ctx.fillStyle='#22c55e';ctx.beginPath();ctx.arc(cx,cy,6,0,7);ctx.fill();
+ ctx.strokeStyle='rgba(34,197,94,.6)';ctx.beginPath();ctx.arc(cx,cy,14+4*Math.sin(Date.now()/300),0,7);ctx.stroke();
+ ctx.fillStyle='#22c55e';ctx.font='bold 12px monospace';ctx.fillText('PUNE SOC',cx+17,cy+4);
+ for(let i=arcs.length-1;i>=0;i--){const a=arcs[i];a.t+=.016;if(a.t>=1){arcs.splice(i,1);continue;}
+  const x=a.a.x*W,y=a.a.y*H,mx=(x+cx)/2,my=Math.min(y,cy)-75,t=a.t;
+  ctx.strokeStyle='rgba('+a.c+','+(1-t)+')';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(mx,my,cx,cy);ctx.stroke();
+  const px=(1-t)*(1-t)*x+2*(1-t)*t*mx+t*t*cx,py=(1-t)*(1-t)*y+2*(1-t)*t*my+t*t*cy;
+  ctx.fillStyle='rgba('+a.c+',1)';ctx.beginPath();ctx.arc(px,py,3,0,7);ctx.fill();}
+ requestAnimationFrame(draw);})();
+$('surge').onclick=()=>{surge=8;let n=0;const iv=setInterval(()=>{feed();feed();if(++n>10){clearInterval(iv);surge=0;}},180);};
+$('pause').onclick=function(){paused=!paused;this.textContent=paused?'Resume feed':'Pause feed';};
+
+/* PhishCheck */
+function analyze(u){let s=0;const reasons=[],low=u.toLowerCase();
+ const add=(p,r)=>{s+=p;reasons.push('+'+p+' — '+r);};
+ if(!low.startsWith('https://'))add(18,'No HTTPS. Credentials would travel in plain text.');
+ if(/https?:\/\/\d{1,3}(\.\d{1,3}){3}/.test(low))add(30,'Raw IP address instead of a domain. Classic phishing tell.');
+ if(u.includes('@'))add(25,'Contains @ — browsers ignore everything before it.');
+ if(low.includes('xn--'))add(22,'Punycode domain — possible lookalike-character impersonation.');
+ ['.xyz','.top','.click','.buzz','.icu','.zip'].forEach(t=>{if(low.includes(t))add(14,'High-abuse TLD ('+t+') used in throwaway phishing domains.');});
+ ['paypa1','g00gle','micros0ft','amaz0n','app1e','netfl1x','bank-','secure-','verify-','login-','update-','confirm-'].forEach(w=>{if(low.includes(w))add(16,'Brand-impersonation / urgency keyword: "'+w+'"');});
+ const host=(low.split('/')[2]||'');
+ if((host.match(/-/g)||[]).length>=2)add(10,'Multiple hyphens in the hostname.');
+ if(host.split('.').length>3)add(10,'Deep subdomain chain, often used to bury the real domain.');
+ if(u.length>75)add(8,'Unusually long URL, likely hiding the real destination.');
+ if(/urgent|immediately|expire|suspended|verify now/.test(low))add(12,'Urgency language designed to make you click before thinking.');
+ if(s===0)reasons.push('No major heuristic red flags. Still verify sender and domain spelling manually.');
+ s=Math.min(100,s);$('riskBar').style.width=s+'%';
+ const verdict=s>=60?'<span class="crit"><b>HIGH RISK — do not enter credentials.</b></span>':s>=30?'<span class="warn"><b>SUSPICIOUS — verify through an official channel first.</b></span>':'<span class="ok"><b>Looks comparatively clean.</b></span>';
+ $('phishOut').innerHTML='<b>Risk score: '+s+'/100</b> · '+verdict+'<ul>'+reasons.map(r=>'<li>'+r+'</li>').join('')+'</ul>';}
+$('analyze').onclick=()=>analyze($('url').value.trim());
+document.querySelectorAll('.preset').forEach(b=>b.onclick=()=>{$('url').value=b.dataset.u;analyze(b.dataset.u);});
+analyze($('url').value);
+
+/* Password Lab */
+function fmtTime(sec){if(sec<1)return'instantly';if(sec<60)return Math.round(sec)+' seconds';
+ if(sec<3600)return Math.round(sec/60)+' minutes';if(sec<86400)return Math.round(sec/3600)+' hours';
+ if(sec<31536e3)return Math.round(sec/86400)+' days';const y=sec/31536e3;
+ if(y>1e12)return y.toExponential(1)+' years';if(y>1e6)return (y/1e6).toFixed(1)+' million years';
+ if(y>1000)return Math.round(y).toLocaleString()+' years';return Math.round(y)+' years';}
+function passCheck(){const p=$('pass').value;let pool=0;
+ if(/[a-z]/.test(p))pool+=26;if(/[A-Z]/.test(p))pool+=26;if(/\d/.test(p))pool+=10;if(/[^A-Za-z0-9]/.test(p))pool+=33;if(/ /.test(p))pool+=1;
+ let ent=p.length&&pool?p.length*Math.log2(pool):0;
+ const common=/password|12345|qwerty|admin|letmein/i.test(p);if(common)ent=Math.min(ent,18);
+ $('passBar').style.width=Math.min(100,ent)+'%';
+ const grade=ent<28?'Very weak':ent<45?'Weak':ent<65?'Decent':ent<90?'Strong':'Fortress-grade';
+ $('passOut').innerHTML='<b>'+grade+'</b> · ~'+ent.toFixed(0)+' bits of entropy · offline crack time at 10B guesses/sec: <b>'+fmtTime(Math.pow(2,ent)/2/1e10)+'</b>'+
+ (common?'<br><span class="crit">Contains a pattern attackers try first.</span>':'')+
+ '<br><span style="color:var(--muted)">Length beats complexity. A long passphrase beats P@ssw0rd! every time.</span>';}
+$('pass').oninput=passCheck;passCheck();
+
+/* Incident game */
+const scenarios=[
+{q:'3:12 AM. 400 failed logins against a faculty account in 2 minutes, all from one foreign IP. Your move?',c:['Block the IP, force password reset, check for any successful login','Wait until morning and ask the professor','Block the professor\u2019s account permanently'],a:0,why:'Contain the source, assume the password is targeted, and check whether any attempt succeeded.'},
+{q:'A student reports: "Your scholarship is suspended, verify within 2 hours." Link: mitadt-verify.xyz. First step?',c:['Forward it to all students with the link as a warning','Preserve headers, report phishing, block the domain, then warn without the live link','Reply asking if it is genuine'],a:1,why:'Preserve evidence, kill the infrastructure, then communicate. Never redistribute a live phishing link.'},
+{q:'Ransomware note on a lab PC. Files are encrypting right now. First move?',c:['Pay quickly','Run antivirus and let it finish','Disconnect it from the network immediately, then preserve evidence'],a:2,why:'Isolation stops lateral spread. Every second connected risks the whole lab.'},
+{q:'You find a database with student records exposed to the internet. Nobody seems to have accessed it.',c:['Close the exposure, log everything, escalate through proper channels','Quietly fix it and say nothing','Download a copy as proof'],a:0,why:'Fix it, document it, escalate it. Quiet fixes hide systemic problems.'},
+{q:'A USB drive labelled "Exam Papers 2026" appears in the parking lot. A friend wants to plug it in.',c:['Plug it into a personal laptop instead','Do not plug it in anywhere; hand it to IT/security','Open it in a quick virtual machine'],a:1,why:'Classic baiting. Curiosity is the exploit.'}];
+let si=0,answered=false;
+function renderGame(){const s=scenarios[si];answered=false;
+ $('scenario').innerHTML='<b>Incident '+(si+1)+'/'+scenarios.length+'</b><br>'+s.q;
+ $('gameOut').innerHTML='';$('choices').innerHTML='';
+ s.c.forEach((c,idx)=>{const b=document.createElement('button');b.className='choice';
+  b.textContent=String.fromCharCode(65+idx)+'. '+c;
+  b.onclick=()=>{if(answered)return;answered=true;
+   if(idx===s.a){b.style.borderColor='#22c55e';$('gameOut').innerHTML='<span class="ok"><b>Correct.</b></span><br>'+s.why;}
+   else{b.style.borderColor='#ef4444';$('gameOut').innerHTML='<span class="crit"><b>Not quite.</b></span> Best answer: '+String.fromCharCode(65+s.a)+'.<br>'+s.why;}};
+  $('choices').appendChild(b);});}
+$('next').onclick=()=>{si=(si+1)%scenarios.length;renderGame();};renderGame();
+
+/* CTF terminal */
+let cwd='~';const term=$('term');
+function print(t,cls){const d=document.createElement('div');if(cls)d.className=cls;d.textContent=t;term.appendChild(d);term.scrollTop=term.scrollHeight;}
+print('ThreatScope OS 2.0 — unauthorized access is monitored.');print('Type "help" to begin.');print('');
+function runCmd(raw){const cmd=raw.trim();if(!cmd)return;
+ print('om@threatscope:'+cwd+'$ '+cmd,'cmd');
+ const parts=cmd.split(/\s+/),c=parts[0].toLowerCase(),arg=parts.slice(1).join(' ');
+ if(c==='help')print('commands: ls [-a] · cd <dir> · cat <file> · decode <base64> · pwd · whoami · clear');
+ else if(c==='whoami')print('om — future threat hunter');
+ else if(c==='pwd')print(cwd==='~'?'/home/om':'/home/om/.hidden');
+ else if(c==='clear')term.innerHTML='';
+ else if(c==='ls')print(cwd==='~'?(arg.includes('-a')?'readme.txt  access.log  todo.txt  .hidden/':'readme.txt  access.log  todo.txt'):(arg.includes('-a')?'flag.b64  .secret_note':'flag.b64'));
+ else if(c==='cd'){if(arg==='.hidden'&&cwd==='~'){cwd='~/.hidden';print('You slip into the hidden directory.');}
+  else if(arg==='..'||arg==='~')cwd='~';else print('cd: no such directory: '+arg);}
+ else if(c==='cat'){
+  if(cwd==='~'&&arg==='readme.txt')print('Note to self: hid the flag where ls cannot see it. Encoded it too. — past om');
+  else if(cwd==='~'&&arg==='todo.txt')print('- SciX prototype\n- German homework\n- stop hiding flags from myself');
+  else if(cwd==='~'&&arg==='access.log')print('02:14:44 185.220.4.9 LOGIN_OK ... (see CTF 2)');
+  else if(cwd==='~/.hidden'&&arg==='flag.b64')print('RkxBR3t0ZXJtaW5hbF9naG9zdH0=');
+  else if(cwd==='~/.hidden'&&arg==='.secret_note')print('decode is your friend.');
+  else print('cat: '+arg+': No such file');}
+ else if(c==='decode'||c==='base64'){const s=arg.replace(/^-d\s+/,'');
+  try{const dec=atob(s);print(dec,'flag');
+   if(dec==='FLAG{terminal_ghost}')award('term',$('termOut'),'Hidden directory, encoded flag, decoded. Genuine terminal forensics.');
+  }catch(e){print('decode: invalid base64 input');}}
+ else if(c==='sudo')print('om is not in the sudoers file. This incident will be reported.');
+ else print(c+': command not found. Try "help".');}
+$('run').onclick=()=>{runCmd($('cmd').value);$('cmd').value='';$('cmd').focus();};
+$('cmd').addEventListener('keydown',e=>{if(e.key==='Enter')$('run').click();});
+
+/* log hunt */
+$('ipBtn').onclick=()=>{if($('ip').value.trim()==='185.220.4.9')
+ award('logs',$('logsOut'),'External IP, password-spraying, LOGIN_OK, privilege escalation, 2.4GB exfiltrated. Textbook intrusion chain.');
+ else penalize($('logsOut'),'Not the attacker. Who failed many times, then succeeded and escalated?');};
+
+/* JWT */
+$('decodeJwt').onclick=()=>{const t=$('jwt').value.trim().split('.');
+ const dec=s=>{s=(s||'').replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';try{return atob(s);}catch(e){return'(undecodable)';}};
+ $('jwtOut').innerHTML='HEADER:  '+dec(t[0])+'<br>PAYLOAD: '+dec(t[1])+'<br>SIGNATURE: '+(t[2]?'(present)':'<span class="crit">(EMPTY — nothing signed this token)</span>');};
+[['The expiry is too far in the future; shorten it',false,'Expiry matters, but this token should never have been trusted at all.'],
+ ['alg:"none" with an empty signature — reject unsigned tokens and pin an allowed algorithm with a verified key',true,'Exactly. The attacker wrote their own admin token and the server honored "none". Pin the algorithm server-side and always verify the signature.'],
+ ['The username should be encrypted',false,'JWT payloads are encoded, not encrypted — that is normal. The problem is trust, not readability.']]
+.forEach((ch,i)=>{const b=document.createElement('button');b.className='choice';b.textContent=String.fromCharCode(65+i)+'. '+ch[0];
+ b.onclick=()=>ch[1]?award('jwt',$('jwtVerdict'),ch[2]):penalize($('jwtVerdict'),ch[2]);$('jwtChoices').appendChild(b);});
+
+/* subnet */
+let netAnswer='';
+function newNet(){const third=Math.floor(Math.random()*50),host=1+Math.floor(Math.random()*250);
+ const cidr=[24,25,26,27,28][Math.floor(Math.random()*5)];
+ const block=Math.pow(2,32-cidr),net=Math.floor(host/block)*block;
+ netAnswer='192.168.'+third+'.'+net;
+ $('netQ').innerHTML='Host <b>192.168.'+third+'.'+host+'/'+cidr+'</b> — what is its <b>network address</b>?';
+ $('netOut').innerHTML='<span style="color:var(--muted)">Usable hosts: '+(block-2)+' · Broadcast: 192.168.'+third+'.'+(net+block-1)+'</span>';
+ $('netAns').value='';}
+$('netNew').onclick=newNet;newNet();
+$('netBtn').onclick=()=>{$('netAns').value.trim()===netAnswer
+ ?award('net',$('netOut'),'Subnet sniper confirmed. That math is interview gold for network/security roles.')
+ :penalize($('netOut'),'Find the block size, then the multiple of it at or below the host octet.');};
+
+/* code audit */
+[['Escape quotes in the username before building the query',false,'Manual escaping is fragile and bypassable.'],
+ ['Use parameterized queries / prepared statements so input is data, never SQL code',true,'That is the fix. String concatenation is textbook SQL injection; parameterization makes it impossible by design.'],
+ ['Rename the password column so attackers cannot guess it',false,'Security through obscurity. The injection works regardless.'],
+ ['Add a CAPTCHA to the login form',false,'CAPTCHA slows bots; it does nothing against a hand-typed payload.']]
+.forEach((ch,i)=>{const b=document.createElement('button');b.className='choice';b.textContent=String.fromCharCode(65+i)+'. '+ch[0];
+ b.onclick=()=>ch[1]?award('code',$('codeOut'),ch[2]):penalize($('codeOut'),ch[2]);$('codeChoices').appendChild(b);});
+render();
+</script>
+</body>
+</html>
