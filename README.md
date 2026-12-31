@@ -188,10 +188,25 @@ ThreatScope is an educational simulator. The terminal, logs, tokens, and vulnera
 
 Issues and pull requests are welcome. Good contributions include new incident scenarios, additional CTF challenges, clearer explanations, and UI polish. Please keep the project dependency-free so it remains instant to run anywhere.
 
-## Author
+## 👤 Author
 
-**om sone** ([@soneom14](https://github.com/soneom14))  
-MIT ADT University, Pune · Cybersecurity enthusiast · Python developer · Ethical hacking and security automation
+<div align="center">
+
+<a href="https://github.com/soneom14"><img src="https://github.com/soneom14.png" width="80" alt="Om Sone on GitHub" style="border-radius: 50%;"></a>
+
+### [Om Sone](https://github.com/soneom14)
+
+Cybersecurity student · MIT ADT University, Pune · building India's affordable cyber-range for colleges
+
+Aspire Leaders Program 2026 graduate · SciX India Hackathon prototype round
+
+[![GitHub followers](https://img.shields.io/github/followers/soneom14?style=social)](https://github.com/soneom14)
+[![ThreatScope stars](https://img.shields.io/github/stars/soneom14/threatscope?style=social)](https://github.com/soneom14/threatscope)
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-Om%20Sone-0A66C2?style=flat&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/om-sone-ba591a352/)
+
+[GitHub Profile](https://github.com/soneom14) · [💼 LinkedIn — Om Sone](https://www.linkedin.com/in/om-sone-ba591a352/) · [🔭 ThreatScope Live Demo](https://soneom14.github.io/threatscope/) · [🛡️ PacketGuard (sister project)](https://soneom14.github.io/-PacketGuard/) · [PacketGuard Repo](https://github.com/soneom14/-PacketGuard)
+
+</div>
 
 ## License
 
